@@ -8,6 +8,7 @@
 <link href="/evil/favicon.ico" rel="icon"/>
 </head>
 <body alink="#00ffff" bgcolor="#000000" leftmargin="0" link="#ffff00" marginheight="0" marginwidth="0" text="#ffffff" topmargin="0" vlink="#7fff7f">
+<script src="egg.js"></script>
 <table border="0" cellpadding="4" width="100%"><tr><td>
 <br/>
 <a href="pipes.html"><font color="#ffff00" face="Arial" size="2">ƃuᴉɥʇou ɟo ʞsnɥ</font></a> · <a href="joints.html"><font color="#ffff00" face="Arial" size="2">llɐ ʇɐ ǝɔuɐʇsᴉp ou</font></a> <font color="#ffff00" face="Arial" size="2"><b>· puoɔǝs ʇᴉlds ɐ ɟo ʎʇᴉuɹǝʇǝ uɐ ·</b></font> <font color="#00ffff" face="Times New Roman" size="4"><b>NI∀ꓤᗡ ƎHꓕ</b></font>
@@ -95,6 +96,10 @@ function reveal(fin) {
   else if (Math.abs(w) > Math.abs(z) || (Math.abs(w) === Math.abs(z) && code % 2 === 0)) region = w > 0 ? "EARTHLY LIMITATIONS" : "FLIGHTS OF SOUL";
   else region = z > 0 ? "COSMIC CONSCIOUSNESS" : "VOLUNTARY SIMPLICITY";
   var L = DR ? D.drain : D.fountain;
+  if (region === "THE WORLD EGG" && window.layWorldEgg) {
+    var hatch = fin[fin.length - 1];          // the last vessel to settle completes the egg
+    setTimeout(function () { window.layWorldEgg("images/" + hatch.it[0] + "?v=" + hatch.it[3], hatch.it[1]); }, 1500);
+  }
 
   // the spread
   var cards = fin.map(function (f) {

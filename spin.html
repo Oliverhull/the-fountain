@@ -110,6 +110,10 @@ function reveal(fin) {
   else if (Math.abs(w) > Math.abs(z) || (Math.abs(w) === Math.abs(z) && code % 2 === 0)) region = w > 0 ? "EARTHLY LIMITATIONS" : "FLIGHTS OF SOUL";
   else region = z > 0 ? "COSMIC CONSCIOUSNESS" : "VOLUNTARY SIMPLICITY";
   var L = DR ? D.drain : D.fountain;
+  if (region === "THE WORLD EGG" && window.layWorldEgg) {
+    var hatch = fin[fin.length - 1];          // the last vessel to settle completes the egg
+    setTimeout(function () { window.layWorldEgg("images/" + hatch.it[0] + "?v=" + hatch.it[3], hatch.it[1]); }, 1500);
+  }
 
   // the spread
   var cards = fin.map(function (f) {
@@ -183,5 +187,6 @@ spin();
 <br>
 
 </td></tr></table>
+<script src="egg.js"></script>
 </body>
 </html>
