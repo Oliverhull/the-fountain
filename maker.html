@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE WORLD EGG - MAKER</title>
+<link rel="icon" href="/favicon.ico">
+</head>
+<body bgcolor="#ffffff" text="#000000" link="#0000ff" vlink="#800080" alink="#ff0000" topmargin="0" leftmargin="0" marginwidth="0" marginheight="0">
+<table border="0" cellpadding="6" bgcolor="#ffff00" width="100%"><tr><td>
+<font face="Impact" size="5" color="#ff0000">THE WORLD EGG &mdash; MAKER</font> &nbsp;
+<font face="Arial" size="2"><b>frames</b></font> <input id="n" type="number" min="1" max="40" value="10" size="3">
+<button id="go"><b>GENERATE</b></button> &nbsp;&nbsp;
+<font face="Arial" size="2"><b>export width (px)</b></font> <input id="px" type="number" value="4000" size="5" step="500">
+<button id="png">PNG</button> <button id="layers">PNG LAYERS</button> <button id="svg">SVG</button>
+</td></tr></table>
+<div align="center" style="padding:10px"><canvas id="view"></canvas></div>
+<script>
+var D = {"items": [["a001.jpg", "MORE THAN SHELTER", "c8b3ee39"], ["a002.jpg", "FOR PROFIT", "a1e61152"], ["a003.jpg", "A COMMITMENT", "c83a3942"], ["a004.jpg", "A WAY OF LIFE", "6f4ad5c2"], ["a005.jpg", "VOLUNTARY SIMPLICITY", "f57a0a48"], ["a006.jpg", "TRUE ESSENTIALS", "4216b0c9"], ["a007.jpg", "SENSE OF BEAUTY", "088d1aa1"], ["a008.jpg", "REAL AND SUBSTANTIAL", "5fad559c"], ["a009.jpg", "SPACE AND TIME", "77b6a7a3"], ["a010.jpg", "A LITTLE COLOUR", "87b97f82"], ["a011.jpg", "WITHOUT MUCH SUCCESS", "4526802f"], ["a012.jpg", "POINT OF LIFT-OFF", "a144fd42"], ["a013.jpg", "MAXIMUM COHERENCE", "45da2ac8"], ["a014.jpg", "EVERY NEURON", "98ae0dfc"], ["a015.jpg", "RANDOM FLUCTUATIONS", "5da2d073"], ["a016.jpg", "CHEMICAL FLUCTUATIONS", "e2009637"], ["a017.jpg", "ELECTRICAL FLUCTUATIONS", "a92107f9"], ["a018.jpg", "STABLE AND COHERENT", "e0326f07"], ["a019.jpg", "VERY CLEAR", "7658b3af"], ["a020.jpg", "VERY SMOOTH", "e7564143"], ["a021.jpg", "REMOVING IMPURITIES", "fb8f8400"], ["a022.jpg", "LEVITATING NOW", "4a3e6495"], ["a023.jpg", "TENTATIVE STEPS", "4a71fd25"], ["a024.jpg", "CONSTANT SOURCE", "19f97c28"], ["a025.jpg", "VITAL DAILY ENERGIES", "f8600b85"], ["a026.jpg", "AGAINST SICKNESS", "28f108da"], ["a027.jpg", "MECHANICAL TIME", "b7632691"], ["a028.jpg", "RATIONAL TIME", "b55fc40e"], ["a029.jpg", "METAMORPHOSIS CONTINUES", "c875d3d3"], ["a030.jpg", "A CERTAIN REALITY", "16366cb9"], ["a031.jpg", "TIME PASSES", "ced9d83b"], ["a032.jpg", "STRUCTURES PASS", "88a7a4e8"], ["a037.jpg", "SHAPES CHANGE", "2ef35a84"], ["a038.jpg", "VISIONS CHANGE", "da827250"], ["a041.jpg", "CRYSTAL DOME", "b69a294e"], ["a042.jpg", "PILLARS OF TIME", "75093f08"], ["a043.jpg", "DEEPEST AREAS", "e58dd262"], ["a044.jpg", "WANDERING CREATURES", "3938c79c"], ["a045.jpg", "ACCEPTING THE UNEXPECTED", "2d59fa5f"], ["a046.jpg", "LIKE CLOUDS", "b866668f"], ["a047.jpg", "EVER-CHANGING ASPECT", "9386558f"], ["a048.jpg", "ITS OWN UNDEFINITION", "a1a93f9f"], ["b049.jpg", "HUMAN, ALIEN, GOD", "43405717"], ["b050.jpg", "ITS OWN FREEDOM", "8f354509"], ["b051.jpg", "THE WORLD EGG", "24a91580"], ["b052.jpg", "CREATOR STAR", "f7862cd9"], ["b053.jpg", "GERM OF ALL", "aa634a82"], ["b054.jpg", "HEAVIEST AND SMALLEST", "02fd827f"], ["b055.jpg", "LIGHTEST AND LARGEST", "5e7641b8"], ["b056.jpg", "WE ARE OURSELVES", "1375127c"], ["b057.jpg", "COSMIC IMPURITY", "4d820410"], ["b058.jpg", "ORIGINALLY AMPHIBIOUS", "498f2972"], ["b059.jpg", "INTO A DOLPHIN", "e021bf29"], ["b060.jpg", "BOAT OF MERCHANTS", "11c41f5d"], ["b061.jpg", "TO THE ORACLES", "f019c0de"], ["b062.jpg", "FULL POTENTIAL", "600f2f40"], ["b063.jpg", "PERFECT HARMONY", "49b07dd0"], ["b064.jpg", "NO GAP", "ad207fb4"], ["b065.jpg", "A FIRMAMENT", "0698165d"], ["b066.jpg", "IN THE WATERS", "28fa3984"], ["b067.jpg", "AMONGST THE WATERS", "60f77afb"], ["b068.jpg", "WATERS FROM WATERS", "ac0e0042"], ["b069.jpg", "LINEAGE OF FISH", "ac1b59ef"], ["b070.jpg", "A SINGLE STEP", "75d34c43"], ["b071.jpg", "THOUSAND MILES", "2b672677"], ["b072.jpg", "MOON ABOVE POOL", "09213247"], ["b073.jpg", "MEDITATING ON LIFE", "d3e34881"], ["b074.jpg", "ALL CREATURES", "e47713de"], ["b075.jpg", "UNITY OF THINGS", "cb06a063"], ["b076.jpg", "TRUE ESSENCE", "c558069b"], ["b077.jpg", "COSMIC CONSCIOUSNESS", "e7ccd2f9"], ["b078.jpg", "SPLIT SECOND", "99715926"], ["e201.jpg", "OF ETERNITY", "da7b4b0a"], ["e202.jpg", "FLIGHTS OF SOUL", "03846a47"], ["e203.jpg", "GREATER UNDERSTANDING", "1f1e59cc"], ["e204.jpg", "LET US EXPLAIN", "dc41a364"], ["e205.jpg", "SHACKLES OF BODY", "9ed06e3d"], ["e206.jpg", "EARTHLY LIMITATIONS", "21726d40"], ["e207.jpg", "INFINITE WISDOM", "a41873b3"], ["e208.jpg", "INTUITIVE KNOWLEDGE", "71753ceb"], ["e209.jpg", "GREAT INSPIRATION", "f765895e"], ["e210.jpg", "A NEW VISION", "b348f5d1"], ["e211.jpg", "PSYCHIC PHENOMENON", "bff78d2d"], ["e212.jpg", "MORE SENSITIVE", "2bad0622"], ["e213.jpg", "PRICE OF OPEN SPACE?", "28a8fc56"], ["e214.jpg", "OPEN SPACE", "9d292679"], ["e215.jpg", "A CONSCIOUS DEATH", "3cf3ca83"], ["e216.jpg", "THE FIRST CHAPTER", "a2683db6"], ["g401.jpg", "EXCITING STORIES", "2c87f041"], ["g402.jpg", "LIBERVOLA SIMPLECO", "9d97554f"], ["g403.jpg", "SPACO KAJ TEMPO", "ec74bed1"], ["g404.jpg", "IOM DA KOLORO", "2d0b1792"], ["g405.jpg", "MAKSIMUMA KOHERECO", "a19433e6"], ["g406.jpg", "HOMOJ NUN ŜVEBAS", "f91229d5"], ["g407.jpg", "TEMPO PASAS", "379b5ce4"], ["g408.jpg", "FORMOJ ŜANĜIĜAS", "a5076622"], ["g409.jpg", "KRISTALA KUPOLO", "88b0295b"], ["g410.jpg", "VAGANTAJ ESTAĴOJ", "448f60e1"], ["g411.jpg", "KIEL NUBOJ", "8f26a1b5"], ["g412.jpg", "LA MONDOVO", "8019af37"], ["g413.jpg", "KOSMA MALPURECO", "2463f0fe"], ["g414.jpg", "ORIGINE AMFIBIA", "6380e8ad"], ["g415.jpg", "EN DELFENON", "c5d68a94"], ["g417.jpg", "PERFEKTA HARMONIO", "f126ac88"], ["g418.jpg", "INTER LA AKVOJ", "99b153b9"], ["g419.jpg", "LUNO SUPER LAGETO", "b69ba845"], ["g420.jpg", "KOSMA KONSCIO", "3bfd5cdc"], ["g421.jpg", "SENFINA SAĜO", "fa6f5028"], ["g422.jpg", "LIBERA SPACO", "dceda1ef"], ["g423.jpg", "UNU SOLA PAŜO", "c1ebc75c"], ["g424.jpg", "TRE KLARA", "86009d57"], ["g425.jpg", "TRE GLATA", "33cf6571"], ["g426.jpg", "MORE THAN SHELTER", "b39685ac"], ["g427.jpg", "FOR PROFIT", "7b42ea5f"], ["g428.jpg", "A COMMITMENT", "a51d5f97"], ["g429.jpg", "A WAY OF LIFE", "d6db26eb"], ["g430.jpg", "VOLUNTARY SIMPLICITY", "225be4d8"], ["g431.jpg", "TRUE ESSENTIALS", "3e3d69ea"], ["g432.jpg", "SENSE OF BEAUTY", "1638555f"], ["g433.jpg", "REAL AND SUBSTANTIAL", "89b38428"], ["g434.jpg", "SPACE AND TIME", "e2dd0efc"], ["g435.jpg", "A LITTLE COLOUR", "61dc67c0"], ["g436.jpg", "WITHOUT MUCH SUCCESS", "44f13fdb"], ["g437.jpg", "POINT OF LIFT-OFF", "15c1e70b"], ["g438.jpg", "MAXIMUM COHERENCE", "18c881c3"], ["g439.jpg", "EVERY NEURON", "abcf79e7"], ["g440.jpg", "RANDOM FLUCTUATIONS", "40f6ec17"], ["g441.jpg", "CHEMICAL FLUCTUATIONS", "53009224"], ["g442.jpg", "ELECTRICAL FLUCTUATIONS", "9f526fb4"], ["h501.jpg", "STABLE AND COHERENT", "3a50fb26"], ["h502.jpg", "VERY CLEAR", "ae99873a"], ["h503.jpg", "VERY SMOOTH", "9e48e961"], ["h504.jpg", "REMOVING IMPURITIES", "8ba4514b"], ["h505.jpg", "LEVITATING NOW", "380c431e"], ["h506.jpg", "TENTATIVE STEPS", "8c690ead"], ["h507.jpg", "CONSTANT SOURCE", "e26887d0"], ["h508.jpg", "VITAL DAILY ENERGIES", "8cf1e6d2"], ["h509.jpg", "AGAINST SICKNESS", "6bd13e2c"], ["h510.jpg", "MECHANICAL TIME", "64a1569f"], ["h511.jpg", "RATIONAL TIME", "6f2a524e"], ["h512.jpg", "METAMORPHOSIS CONTINUES", "dabd2b15"], ["h513.jpg", "A CERTAIN REALITY", "2b31f36e"], ["h514.jpg", "TIME PASSES", "f805c5b5"], ["h515.jpg", "STRUCTURES PASS", "15b2ae01"], ["h516.jpg", "SHAPES CHANGE", "6bb4b5af"], ["h517.jpg", "VISIONS CHANGE", "d0e118e0"], ["h518.jpg", "CRYSTAL DOME", "c6a1ffae"], ["h519.jpg", "PILLARS OF TIME", "ee8f0000"], ["h520.jpg", "DEEPEST AREAS", "eaf9ee57"], ["h521.jpg", "WANDERING CREATURES", "2376c79f"], ["h522.jpg", "ACCEPTING THE UNEXPECTED", "dadcdd4c"], ["h523.jpg", "LIKE CLOUDS", "1b8d8f6c"], ["h524.jpg", "EVER-CHANGING ASPECT", "b0090c90"], ["h525.jpg", "ITS OWN UNDEFINITION", "17fa32c8"], ["h526.jpg", "HUMAN, ALIEN, GOD", "b2cff7ea"], ["h527.jpg", "ITS OWN FREEDOM", "97ce6726"], ["i601.jpg", "THE WORLD EGG", "7904d057"], ["i602.jpg", "CREATOR STAR", "c5460f0d"], ["i603.jpg", "GERM OF ALL", "b8427bb5"], ["i604.jpg", "HEAVIEST AND SMALLEST", "1bdad0a8"], ["i605.jpg", "LIGHTEST AND LARGEST", "475ef6bf"], ["i606.jpg", "WE ARE OURSELVES", "3aeaab51"], ["i607.jpg", "COSMIC IMPURITY", "64ba0426"], ["i608.jpg", "ORIGINALLY AMPHIBIOUS", "95f0eb0e"], ["i609.jpg", "INTO A DOLPHIN", "d9594c07"], ["i610.jpg", "BOAT OF MERCHANTS", "363dab16"], ["i611.jpg", "TO THE ORACLES", "7b27fd82"], ["i612.jpg", "FULL POTENTIAL", "009fdc3e"], ["i613.jpg", "PERFECT HARMONY", "7fa42b3f"], ["i614.jpg", "NO GAP", "4c37dc74"], ["i615.jpg", "A FIRMAMENT", "c9379c17"], ["i616.jpg", "IN THE WATERS", "8a4cbb6c"], ["i617.jpg", "AMONGST THE WATERS", "0b4e4bfa"], ["i618.jpg", "WATERS FROM WATERS", "0e2ec546"], ["i619.jpg", "LINEAGE OF FISH", "a46de79f"], ["i620.jpg", "A SINGLE STEP", "309b0e33"]], "same": ["and", "amongst"], "opp": ["against", "separates from", "surpasses"], "cross": ["towards", "within", "beyond", "in the midst of"]};
+var WORDS = ["HEAVIEST", "SMALLEST", "LIGHTEST", "LARGEST"], OPPW = {HEAVIEST: "LIGHTEST", LIGHTEST: "HEAVIEST", SMALLEST: "LARGEST", LARGEST: "SMALLEST"};
+var PASTEL = ["#ffff00", "#ccffcc", "#ddddff", "#ffffff", "#ffccff", "#ccffff", "#ffffcc", "#ffcc99"];
+var INK = ["#ff0000", "#008000", "#ff00ff", "#0000ff", "#cc0000", "#008080", "#800080", "#ff6600"];
+var EDGE = ["#808080", "#c0c0c0", "#000000"].concat(INK);
+var FACES = ["Arial Black", "Impact", "Arial", "Verdana", "Courier New", "Times New Roman", "Georgia"];
+function rnd(n) { return Math.floor(Math.random() * n); }
+function pick(a) { return a[rnd(a.length)]; }
+var M = document.createElement("canvas").getContext("2d");
+function fnt(px, face) { return "bold " + px + "px '" + face + "', Arial, sans-serif"; }
+function tw(s, px, face) { M.font = fnt(px, face); return M.measureText(s).width; }
+function wrapLines(s, px, face, maxw) {
+  var out = [], line = "";
+  s.split(" ").forEach(function (w) { var t = line ? line + " " + w : w; if (tw(t, px, face) > maxw && line) { out.push(line); line = w; } else line = t; });
+  if (line) out.push(line); return out;
+}
+var IMGS = {};
+function img(it) {
+  if (!IMGS[it[0]]) IMGS[it[0]] = new Promise(function (ok) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = "images/" + it[0] + "?v=" + it[2]; });
+  return IMGS[it[0]];
+}
+function joinWords() {
+  var a = pick(WORDS), b = pick(WORDS);
+  return a + " " + (a === b ? pick(D.same) : (OPPW[a] === b ? pick(D.opp) : pick(D.cross))) + " " + b;
+}
+
+// ---- model
+function makeTile(it, word, big) {
+  var s = big ? 1.4 : 1, W = 200 * s, lines = wrapLines(it[1], 20 * s, "Arial", W - 16);
+  return {type: "tile", it: it, word: word, s: s, lines: lines, ink: pick(INK), w: W, h: (10 + 120 + 8 + lines.length * 24 + 30 + 8) * s};
+}
+function makeLayer(inner, n) {
+  var L = {type: "layer", inner: inner, bg: pick(PASTEL), edge: pick(EDGE), b: pick([6, 8, 12, 16]), line: pick(EDGE),
+           title: pick(D.items)[1], tface: pick(FACES), tink: pick(INK), tpx: 40 + rnd(16),
+           cap: Math.random() < 0.5 ? joinWords() : pick(D.items)[1], cface: pick(FACES), cink: pick(INK), cpx: 26 + rnd(10), pad: 14};
+  L.k = Math.min(1, 520 / inner.w, 520 / inner.h);
+  var mw = inner.w * L.k, mh = inner.h * L.k;
+  L.kind = n % 3 === 0 ? 1 + rnd(2) : 0;
+  var T = function () { return makeTile(pick(D.items), pick(WORDS)); };
+  if (L.kind === 0) { L.grid = [[null]]; L.colw = [mw]; L.rowh = [mh]; }
+  else if (L.kind === 1) { L.grid = [[T(), null, T()]]; L.colw = [200, mw, 200]; L.rowh = [Math.max(mh, L.grid[0][0].h, L.grid[0][2].h)]; }
+  else { L.grid = [[T(), T(), T()], [T(), null, T()], [T(), T(), T()]]; L.colw = [200, Math.max(mw, 200), 200];
+         L.rowh = L.grid.map(function (r, i) { return i === 1 ? Math.max(mh, r[0].h, r[2].h) : Math.max(r[0].h, r[1].h, r[2].h); }); }
+  var cw = L.colw.reduce(function (a, x) { return a + x + 2 * L.pad; }, 0);
+  var need = Math.max(cw, tw(L.title, L.tpx, L.tface) + 40, tw(L.cap, L.cpx, L.cface) + 40);
+  if (need > cw) { var extra = need - cw; if (L.kind === 0) L.colw[0] += extra; else { L.colw[0] += extra / 2; L.colw[2] += extra / 2; } }
+  L.cw = need; L.ch = L.rowh.reduce(function (a, x) { return a + x + 2 * L.pad; }, 0);
+  L.th = L.tpx * 1.7; L.caph = L.cpx * 1.8;
+  L.w = L.cw + 2 * L.b; L.h = L.th + L.ch + L.caph + 2 * L.b;
+  L.mw = mw; L.mh = mh;
+  return L;
+}
+function build(n) {
+  var t = makeTile(pick(D.items), pick(WORDS), true), all = [t], cur = t;
+  for (var i = 1; i <= n; i++) { cur = makeLayer(cur, i); all.push(cur); }
+  return {top: cur, all: all};
+}
+function preload(node) {
+  var ps = [];
+  (function walk(x) {
+    if (x.type === "tile") ps.push(img(x.it));
+    else { x.grid.forEach(function (r) { r.forEach(function (c) { if (c) ps.push(img(c.it)); }); }); walk(x.inner); }
+  })(node);
+  return Promise.all(ps);
+}
+
+// ---- one drawing routine, two back ends: canvas and SVG
+function CanvasPen(ctx) { this.c = ctx; this.loaded = {}; }
+CanvasPen.prototype = {
+  push: function (x, y, k) { this.c.save(); this.c.translate(x, y); this.c.scale(k, k); },
+  pop: function () { this.c.restore(); },
+  rect: function (x, y, w, h, fill) { this.c.fillStyle = fill; this.c.fillRect(x, y, w, h); },
+  hole: function (x, y, w, h) { this.c.clearRect(x, y, w, h); },
+  frame: function (x, y, w, h, col, t) { this.c.strokeStyle = col; this.c.lineWidth = t; this.c.strokeRect(x + t / 2, y + t / 2, w - t, h - t); },
+  text: function (s, cx, cy, px, face, col) { var c = this.c; c.font = fnt(px, face); c.fillStyle = col; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(s, cx, cy); },
+  image: function (it, x, y, w, h, im) { if (im) this.c.drawImage(im, x, y, w, h); }
+};
+function SvgPen() { this.out = []; this.n = 0; }
+SvgPen.prototype = {
+  push: function (x, y, k) { this.out.push('<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">'); },
+  pop: function () { this.out.push("</g>"); },
+  rect: function (x, y, w, h, fill) { this.out.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '"/>'); },
+  hole: function () {},
+  frame: function (x, y, w, h, col, t) { this.out.push('<rect x="' + (x + t / 2) + '" y="' + (y + t / 2) + '" width="' + (w - t) + '" height="' + (h - t) + '" fill="none" stroke="' + col + '" stroke-width="' + t + '"/>'); },
+  text: function (s, cx, cy, px, face, col) { this.out.push('<text x="' + cx + '" y="' + cy + '" font-family="' + face + ', Arial, sans-serif" font-weight="bold" font-size="' + px + '" fill="' + col + '" text-anchor="middle" dominant-baseline="central">' + s.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</text>'); },
+  image: function (it, x, y, w, h) { this.out.push('<image x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" href="__IMG_' + it[0] + '__"/>'); }
+};
+var LOADED = {};
+function drawTile(p, t, x, y) {
+  var s = t.s, w = t.w, im = LOADED[t.it[0]];
+  p.rect(x, y, w, t.h, "#808080"); p.rect(x + 2, y + 2, w - 4, t.h - 4, "#ffffff");
+  if (im) { var bw = 160 * s, bh = 120 * s, sc = Math.min(bw / im.width, bh / im.height), iw = im.width * sc, ih = im.height * sc;
+    p.image(t.it, x + (w - iw) / 2, y + 10 * s + (bh - ih) / 2, iw, ih, im); }
+  var ly = y + (10 + 120 + 8 + 12) * s;
+  t.lines.forEach(function (l) { p.text(l, x + w / 2, ly, 20 * s, "Arial", t.ink); ly += 24 * s; });
+  p.text(t.word, x + w / 2, ly + 4 * s, 22 * s, "Arial Black", "#ff0000");
+}
+function drawNode(p, node, x, y, deep, holeOnly) {
+  if (node.type === "tile") { drawTile(p, node, x, y); return; }
+  var L = node;
+  p.rect(x, y, L.w, L.h, L.edge); p.rect(x + L.b, y + L.b, L.cw, L.th + L.ch + L.caph, L.bg);
+  var ix = x + L.b, iy = y + L.b;
+  p.text(L.title, ix + L.cw / 2, iy + L.th / 2, L.tpx, L.tface, L.tink);
+  p.rect(ix, iy + L.th - 1, L.cw, 2, L.line); p.rect(ix, iy + L.th + L.ch - 1, L.cw, 2, L.line);
+  p.text(L.cap, ix + L.cw / 2, iy + L.th + L.ch + L.caph / 2, L.cpx, L.cface, L.cink);
+  var cy = iy + L.th, mid = null;
+  L.grid.forEach(function (row, r) {
+    var cx = ix, rh = L.rowh[r] + 2 * L.pad;
+    if (r > 0) p.rect(ix, cy - 1, L.cw, 2, L.line);
+    row.forEach(function (cell, c) {
+      var cw = L.colw[c] + 2 * L.pad;
+      if (c > 0) p.rect(cx - 1, cy, 2, rh, L.line);
+      if (cell) drawTile(p, cell, cx + (cw - cell.w) / 2, cy + (rh - cell.h) / 2);
+      else mid = {x: cx + (cw - L.mw) / 2, y: cy + (rh - L.mh) / 2};
+      cx += cw;
+    });
+    cy += rh;
+  });
+  if (holeOnly) { p.hole(mid.x, mid.y, L.mw, L.mh); return; }
+  if (deep) { p.push(mid.x, mid.y, L.k); drawNode(p, L.inner, 0, 0, true); p.pop(); }
+}
+
+// ---- page
+var model = null, view = document.getElementById("view");
+function show() {
+  var r = view.parentNode.getBoundingClientRect(), W = Math.max(300, window.innerWidth - 40), H = Math.max(300, window.innerHeight - r.top - 20);
+  var s = Math.min(W / model.top.w, H / model.top.h), dpr = window.devicePixelRatio || 1;
+  view.width = model.top.w * s * dpr; view.height = model.top.h * s * dpr; view.style.width = model.top.w * s + "px"; view.style.height = model.top.h * s + "px";
+  var c = view.getContext("2d"); c.setTransform(s * dpr, 0, 0, s * dpr, 0, 0); drawNode(new CanvasPen(c), model.top, 0, 0, true);
+}
+function generate() {
+  var n = Math.max(1, Math.min(40, parseInt(document.getElementById("n").value, 10) || 10));
+  model = build(n);
+  preload(model.top).then(function (ims) { show(); });
+}
+// the images resolve into LOADED as they arrive
+var _img = img; img = function (it) { return _img(it).then(function (im) { LOADED[it[0]] = im; return im; }); };
+
+function stamp() { var d = new Date(); return d.getFullYear() + "" + (d.getMonth() + 1) + d.getDate() + "-" + d.getHours() + d.getMinutes() + d.getSeconds(); }
+function save(blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function bigCanvas() {
+  var W = parseInt(document.getElementById("px").value, 10) || 4000, s = W / model.top.w, c = document.createElement("canvas");
+  c.width = W; c.height = Math.round(model.top.h * s); var g = c.getContext("2d"); g.setTransform(s, 0, 0, s, 0, 0); return [c, g];
+}
+function toBlob(c) { return new Promise(function (ok, no) { try { c.toBlob(function (b) { b ? ok(b) : no(); }, "image/png"); } catch (e) { no(e); } }); }
+function fail() { alert("The browser blocked the export. Open this page from the website (not from a file on your computer) and try again."); }
+function exportPNG() { var cg = bigCanvas(); drawNode(new CanvasPen(cg[1]), model.top, 0, 0, true); toBlob(cg[0]).then(function (b) { save(b, "world-egg-" + stamp() + ".png"); }, fail); }
+function exportLayers() {
+  // every layer as its own picture, the same size, so they stack back together: frame 1 is the outside, the last file is the tile at the centre
+  var chain = [], x = 0, y = 0, k = 1, node = model.top, id = stamp(), jobs = [];
+  while (node) {
+    var cg = bigCanvas(), p = new CanvasPen(cg[1]);
+    p.push(x, y, k); drawNode(p, node, 0, 0, false, node.type === "layer"); p.pop();
+    chain.push(cg[0]);
+    if (node.type !== "layer") break;
+    var L = node, mid = null, cy = L.b + L.th;
+    L.grid.forEach(function (row, r) { var cx = L.b, rh = L.rowh[r] + 2 * L.pad; row.forEach(function (cell, c) { var cw = L.colw[c] + 2 * L.pad; if (!cell) mid = {x: cx + (cw - L.mw) / 2, y: cy + (rh - L.mh) / 2}; cx += cw; }); cy += rh; });
+    x += mid.x * k; y += mid.y * k; k *= L.k; node = L.inner;
+  }
+  var i = 0;
+  (function next() {
+    if (i >= chain.length) return;
+    var c = chain[i], nm = "world-egg-" + id + "-layer" + String(i + 1).padStart(2, "0") + (i === chain.length - 1 ? "-centre" : "") + ".png";
+    toBlob(c).then(function (b) { save(b, nm); i++; setTimeout(next, 400); }, fail);
+  })();
+}
+function dataURL(it) {
+  var im = LOADED[it[0]]; if (!im) return "";
+  var c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0);
+  return c.toDataURL(/\.png$/i.test(it[0]) ? "image/png" : "image/jpeg", 0.92);
+}
+function exportSVG() {
+  var p = new SvgPen(); drawNode(p, model.top, 0, 0, true);
+  var body = p.out.join("\n");
+  try { body = body.replace(/__IMG_(.+?)__/g, function (m, f) { return dataURL([f]); }); } catch (e) { fail(); return; }
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + model.top.w + ' ' + model.top.h + '" width="' + model.top.w + '" height="' + model.top.h + '">\n' + body + '\n</svg>';
+  save(new Blob([svg], {type: "image/svg+xml"}), "world-egg-" + stamp() + ".svg");
+}
+document.getElementById("go").onclick = generate;
+document.getElementById("png").onclick = exportPNG;
+document.getElementById("layers").onclick = exportLayers;
+document.getElementById("svg").onclick = exportSVG;
+window.addEventListener("resize", function () { if (model) show(); });
+generate();
+</script>
+</body></html>
