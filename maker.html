@@ -11,8 +11,8 @@
 <font face="Impact" size="5" color="#ff0000">THE WORLD EGG &mdash; MAKER</font> &nbsp;
 <font face="Arial" size="2"><b>frames</b></font> <input id="n" type="number" min="1" max="40" value="10" size="3">
 <button id="go"><b>GENERATE</b></button> &nbsp;&nbsp;
-<font face="Arial" size="2"><b>export width (px)</b></font> <input id="px" type="number" value="4000" size="5" step="500">
-<button id="png">PNG</button> <button id="layers">PNG LAYERS</button> <button id="svg">SVG</button>
+<font face="Arial" size="2"><b>outside poster width (cm)</b></font> <input id="cm" type="number" value="60" min="5" max="100" size="4" step="1">
+<button id="png">WHOLE IMAGE (PNG)</button> <button id="layers">EACH LAYER AS A POSTER (PNGs)</button> <button id="svg">SVG</button>
 </td></tr></table>
 <div align="center" style="padding:10px"><canvas id="view"></canvas></div>
 <script>
@@ -156,30 +156,51 @@ var _img = img; img = function (it) { return _img(it).then(function (im) { LOADE
 
 function stamp() { var d = new Date(); return d.getFullYear() + "" + (d.getMonth() + 1) + d.getDate() + "-" + d.getHours() + d.getMinutes() + d.getSeconds(); }
 function save(blob, name) { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
-function bigCanvas() {
-  var W = parseInt(document.getElementById("px").value, 10) || 4000, s = W / model.top.w, c = document.createElement("canvas");
-  c.width = W; c.height = Math.round(model.top.h * s); var g = c.getContext("2d"); g.setTransform(s, 0, 0, s, 0, 0); return [c, g];
+var DPI = 300;
+function cm() { return Math.min(100, Math.max(5, parseFloat(document.getElementById("cm").value) || 60)); }
+function pxPerUnit() { return cm() / 2.54 * DPI / model.top.w; }          // pixels per model unit, at print size
+function canvasFor(x, y, w, h) {                                           // a canvas showing model box (x,y,w,h) at print resolution
+  var s = pxPerUnit(), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  var g = c.getContext("2d"); g.setTransform(s, 0, 0, s, -x * s, -y * s); return [c, g];
 }
-function toBlob(c) { return new Promise(function (ok, no) { try { c.toBlob(function (b) { b ? ok(b) : no(); }, "image/png"); } catch (e) { no(e); } }); }
+// PNGs carry their print size (300 dpi), so printing at 100% gives the true size
+var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc(b) { var c = 0xffffffff; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function withDPI(blob) {
+  return blob.arrayBuffer().then(function (buf) {
+    var a = new Uint8Array(buf), ppm = Math.round(DPI / 0.0254), ch = new Uint8Array(21), dv = new DataView(ch.buffer);
+    dv.setUint32(0, 9); ch.set([112, 72, 89, 115], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); ch[16] = 1;
+    dv.setUint32(17, crc(ch.subarray(4, 17)));
+    var out = new Uint8Array(a.length + 21); out.set(a.subarray(0, 33)); out.set(ch, 33); out.set(a.subarray(33), 54);
+    return new Blob([out], {type: "image/png"});
+  });
+}
+function toBlob(c) { return new Promise(function (ok, no) { try { c.toBlob(function (b) { b ? withDPI(b).then(ok, no) : no(); }, "image/png"); } catch (e) { no(e); } }); }
 function fail() { alert("The browser blocked the export. Open this page from the website (not from a file on your computer) and try again."); }
-function exportPNG() { var cg = bigCanvas(); drawNode(new CanvasPen(cg[1]), model.top, 0, 0, true); toBlob(cg[0]).then(function (b) { save(b, "world-egg-" + stamp() + ".png"); }, fail); }
+function size(w, h) { var u = cm() / model.top.w; return (w * u).toFixed(1) + "x" + (h * u).toFixed(1) + "cm"; }
+function exportPNG() {
+  var cg = canvasFor(0, 0, model.top.w, model.top.h); drawNode(new CanvasPen(cg[1]), model.top, 0, 0, true);
+  toBlob(cg[0]).then(function (b) { save(b, "world-egg-" + stamp() + "-whole-" + size(model.top.w, model.top.h) + ".png"); }, fail);
+}
 function exportLayers() {
-  // every layer as its own picture, the same size, so they stack back together: frame 1 is the outside, the last file is the tile at the centre
-  var chain = [], x = 0, y = 0, k = 1, node = model.top, id = stamp(), jobs = [];
+  // every frame as its own poster, cropped to itself, with a see-through hole where the next one goes
+  var x = 0, y = 0, k = 1, node = model.top, id = stamp(), files = [], i = 0;
   while (node) {
-    var cg = bigCanvas(), p = new CanvasPen(cg[1]);
+    var w = node.w * k, h = node.h * k;
+    if (w * pxPerUnit() < 4) break;
+    var cg = canvasFor(x, y, w, h), p = new CanvasPen(cg[1]);
     p.push(x, y, k); drawNode(p, node, 0, 0, false, node.type === "layer"); p.pop();
-    chain.push(cg[0]);
+    i++; files.push([cg[0], "world-egg-" + id + "-layer" + String(i).padStart(2, "0") + (node.type === "layer" ? "" : "-centre") + "-" + size(w, h) + ".png"]);
     if (node.type !== "layer") break;
     var L = node, mid = null, cy = L.b + L.th;
     L.grid.forEach(function (row, r) { var cx = L.b, rh = L.rowh[r] + 2 * L.pad; row.forEach(function (cell, c) { var cw = L.colw[c] + 2 * L.pad; if (!cell) mid = {x: cx + (cw - L.mw) / 2, y: cy + (rh - L.mh) / 2}; cx += cw; }); cy += rh; });
     x += mid.x * k; y += mid.y * k; k *= L.k; node = L.inner;
   }
-  var i = 0;
+  var j = 0;
   (function next() {
-    if (i >= chain.length) return;
-    var c = chain[i], nm = "world-egg-" + id + "-layer" + String(i + 1).padStart(2, "0") + (i === chain.length - 1 ? "-centre" : "") + ".png";
-    toBlob(c).then(function (b) { save(b, nm); i++; setTimeout(next, 400); }, fail);
+    if (j >= files.length) return;
+    toBlob(files[j][0]).then(function (b) { save(b, files[j][1]); j++; setTimeout(next, 400); }, fail);
   })();
 }
 function dataURL(it) {
