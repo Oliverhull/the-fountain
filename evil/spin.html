@@ -8,7 +8,6 @@
 <link href="/evil/favicon.ico" rel="icon"/>
 </head>
 <body alink="#00ffff" bgcolor="#000000" leftmargin="0" link="#ffff00" marginheight="0" marginwidth="0" text="#ffffff" topmargin="0" vlink="#7fff7f">
-<script src="egg.js"></script>
 <table border="0" cellpadding="4" width="100%"><tr><td>
 <br/>
 <a href="pipes.html"><font color="#ffff00" face="Arial" size="2">ƃuᴉɥʇou ɟo ʞsnɥ</font></a> · <a href="joints.html"><font color="#ffff00" face="Arial" size="2">llɐ ʇɐ ǝɔuɐʇsᴉp ou</font></a> <font color="#ffff00" face="Arial" size="2"><b>· puoɔǝs ʇᴉlds ɐ ɟo ʎʇᴉuɹǝʇǝ uɐ ·</b></font> <font color="#00ffff" face="Times New Roman" size="4"><b>NI∀ꓤᗡ ƎHꓕ</b></font>
@@ -58,6 +57,71 @@ function roll(a, b, th, x) {           // a face tips away while b comes over th
   else { if (hb >= 1) ctx.drawImage(b, x, top, FW, hb); if (ha >= 1) ctx.drawImage(a, x, top + hb, FW, ha); }
 }
 
+
+// ---------------------------------------------------------------- THE WORLD EGG: the page goes, the egg hatches, it builds outward forever
+var PASTEL = ["#0000ff", "#330033", "#222200", "#000000", "#003300", "#330000", "#000033", "#003366"];
+var INK = ["#00ffff", "#ff7fff", "#00ff00", "#ffff00", "#33ffff", "#ff7f7f", "#7fff7f", "#0099ff"];
+var FACES = ["Arial Black", "Impact", "Arial", "Verdana", "Courier New", "Times New Roman", "Georgia"];
+function nm(it) { return T(DR ? it[2] : it[1]); }
+function txt(s, px, face, col) { return '<span style="font:bold ' + px + 'px ' + face + ',Arial,sans-serif;color:' + col + ';line-height:1.15">' + esc(s) + '</span>'; }
+function tileHTML(it, w, px) {
+  var pic = '<img src="images/' + it[0] + '?v=' + it[3] + '" style="width:' + (px * 4) + 'px;display:block;margin:0 auto 4px">';
+  var lab = txt(nm(it), px, "Arial", pick(INK)) + (w ? '<br>' + txt(T(W(w)), px, "Arial Black", "#00ffff") : '');
+  return '<table border="1" bordercolor="#7f7f7f" cellpadding="6" cellspacing="0" bgcolor="#000000"><tr><td align="center" valign="middle">' + (DR ? lab + pic : pic + lab) + '</td></tr></table>';
+}
+function joinWords() {
+  var a = pick(WORDS), b = pick(WORDS), L = DR ? D.drain : D.fountain;
+  var j = a === b ? pick(L.same) : (OPPW[a] === b ? pick(L.opp) : pick(L.cross));
+  return T(W(a) + " " + j + " " + W(b));
+}
+function worldEgg(h) {
+  document.body.innerHTML = "";
+  document.body.style.cssText = "margin:0;overflow:hidden;background:" + (DR ? "rgb(0,0,0)" : "rgb(255,255,255)");
+  var stage = document.createElement("div");
+  stage.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center";
+  var holder = document.createElement("div");
+  holder.style.cssText = "transform-origin:50% 50%;transition:transform 0.7s ease-out";
+  var core = document.createElement("div"); core.style.cssText = "position:relative;z-index:2;display:inline-block"; core.innerHTML = tileHTML(h.it, h.w, 18);
+  var egg = document.createElement("div");
+  egg.style.cssText = "position:relative;height:90vh;width:67.5vh;display:flex;align-items:center;justify-content:center";
+  egg.innerHTML = '<img src="images/egg.png" style="position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity 1.5s">';
+  egg.appendChild(core); stage.appendChild(egg); document.body.appendChild(stage);
+  setTimeout(function () { egg.firstChild.style.opacity = "0"; }, 3000);
+  setTimeout(function () {
+    stage.removeChild(egg); holder.appendChild(core); stage.appendChild(holder);
+    var n = 0, timer = setInterval(function () {
+      grow(holder, ++n);
+    }, 900);
+  }, 4600);
+}
+var WRAPS = [];
+function grow(holder, n) {
+  var inner = holder.firstChild, iw = inner.offsetWidth, ih = inner.offsetHeight;
+  var px = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.035);
+  var k = Math.min(1, window.innerWidth * 0.45 / iw, window.innerHeight * 0.45 / ih);   // the middle keeps shrinking
+  holder.removeChild(inner);
+  inner.style.transformOrigin = "0 0"; inner.style.transform = "scale(" + k + ")"; inner.style.position = "absolute"; inner.style.left = "0"; inner.style.top = "0"; inner.style.width = iw + "px"; inner.style.height = ih + "px";
+  var wrap = document.createElement("div"); wrap.style.cssText = "position:relative;display:inline-block;vertical-align:middle;width:" + (iw * k) + "px;height:" + (ih * k) + "px";
+  wrap.appendChild(inner);
+  WRAPS.push(wrap);
+  if (WRAPS.length > 50) { var old = WRAPS.shift(); while (old.firstChild) old.removeChild(old.firstChild); }   // far too small to see now
+  var layer = document.createElement("table");
+  layer.setAttribute("border", pick(["3", "4", "6", "8"])); layer.setAttribute("bordercolor", pick(["#7f7f7f", "#3f3f3f", "#ffffff"].concat(INK)));
+  layer.setAttribute("cellpadding", String(Math.round(px / 3))); layer.setAttribute("cellspacing", "0"); layer.setAttribute("bgcolor", pick(PASTEL));
+  var title = '<tr><td colspan="3" align="center">' + txt(nm(pick(D.items)), px * 1.2, pick(FACES), pick(INK)) + '</td></tr>';
+  var cap = '<tr><td colspan="3" align="center">' + (Math.random() < 0.5 ? txt(joinWords(), px * 0.8, pick(FACES), pick(INK)) : txt(nm(pick(D.items)), px * 0.8, pick(FACES), pick(INK))) + '</td></tr>';
+  var mid = '<td align="center" valign="middle" id="mid"></td>', side = function () { return '<td align="center" valign="middle">' + tileHTML(pick(D.items), pick(WORDS), Math.round(px * 0.7)) + '</td>'; };
+  var kind = n % 3 === 0 ? rnd(2) + 1 : 0, body;
+  if (kind === 1) body = '<tr>' + side() + mid + side() + '</tr>';
+  else if (kind === 2) body = '<tr>' + side() + side() + side() + '</tr><tr>' + side() + mid + side() + '</tr><tr>' + side() + side() + side() + '</tr>';
+  else body = '<tr>' + mid.replace("<td", '<td colspan="3"') + '</tr>';
+  layer.innerHTML = DR ? cap + body + title : title + body + cap;
+  var m = layer.querySelector("#mid"); m.removeAttribute("id"); m.appendChild(wrap);
+  holder.appendChild(layer);
+  var s = Math.min(window.innerWidth * 0.96 / layer.offsetWidth, window.innerHeight * 0.96 / layer.offsetHeight);
+  holder.style.transform = "scale(" + s + ")";
+}
+
 var spinning = false;
 function spin() {
   if (spinning) return; spinning = true; out.innerHTML = "";
@@ -96,9 +160,9 @@ function reveal(fin) {
   else if (Math.abs(w) > Math.abs(z) || (Math.abs(w) === Math.abs(z) && code % 2 === 0)) region = w > 0 ? "EARTHLY LIMITATIONS" : "FLIGHTS OF SOUL";
   else region = z > 0 ? "COSMIC CONSCIOUSNESS" : "VOLUNTARY SIMPLICITY";
   var L = DR ? D.drain : D.fountain;
-  if (region === "THE WORLD EGG" && window.layWorldEgg) {
+  if (region === "THE WORLD EGG") {
     var hatch = fin[fin.length - 1];          // the last vessel to settle completes the egg
-    setTimeout(function () { window.layWorldEgg("images/" + hatch.it[0] + "?v=" + hatch.it[3], hatch.it[1]); }, 1500);
+    setTimeout(function () { worldEgg(hatch); }, 3500);
   }
 
   // the spread
