@@ -58,7 +58,7 @@ function img(it) {
 }
 D.items.forEach(img);
 
-var CX = 150, CY = 185, TW = 130, TH = 165, PIC = 104;   // one grid cell; one tile inside it
+var CX = 140, CY = 170, TW = 112, TH = 140, PIC = 112;   // same boxes as TENTATIVE STEPS   // one grid cell; one tile inside it
 var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 var strips = [], pipes = [], joints = [], reels = [];
 var GAP = 5;                                   // maze junctions sit every 5 cells; a spinner of 4 runs between two of them
@@ -68,12 +68,12 @@ function joinOf(a, b) {
   return a === b ? pick(L.same) : (OPPW[a] === b ? pick(L.opp) : pick(L.cross));
 }
 function place(nx, ny, d) {                    // a spinner from junction (nx,ny) to the next junction in direction d
-  var s = {cells: [], d: d, done: 0, born: performance.now()}, x0 = nx * GAP, y0 = ny * GAP;
+  var s = {cells: [], d: d, done: 0, born: performance.now(), bg: pick(BGS)}, x0 = nx * GAP, y0 = ny * GAP;
   for (var k = 0; k < 4; k++) {
     var cx = x0 + DIRS[d][0] * (k + 1), cy = y0 + DIRS[d][1] * (k + 1);
     var n = 8 + k * 4 + rnd(4), seq = [], ws = [];
     for (var j = 0; j < n; j++) { seq.push(pick(D.items)); ws.push(pick(WORDS)); }
-    var r = {x: cx, y: cy, seq: seq, ws: ws, t0: s.born + 150, stop: 0.8 + k * 0.3 + Math.random() * 0.2, bg: pick(BGS), ink: pick(INK), landed: false, strip: s};
+    var r = {x: cx, y: cy, seq: seq, ws: ws, t0: s.born + 150, stop: 1.2 + k * 0.45 + (Math.random() - 0.5) * 0.2, bg: s.bg, ink: pick(INK), landed: false, strip: s};
     s.cells.push(r); reels.push(r);
   }
   pipes.push([x0, y0, x0 + DIRS[d][0] * GAP, y0 + DIRS[d][1] * GAP]);
@@ -119,35 +119,35 @@ nextStrip();
 // camera follows the whole growth, pulling back as it spreads
 var cam = {x: 0, y: 0, s: 1};
 function ease(u) { return 1 - Math.pow(1 - u, 3); }
+var FACE = {};
+function face(it, w) {                         // one side of a box: the picture with its word under it
+  var k = it[0] + "|" + w; if (FACE[k]) return FACE[k];
+  var im = img(it); if (!(im.complete && im.naturalWidth)) return null;
+  var c = document.createElement("canvas"); c.width = TW; c.height = TH; var g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, TW, TH);
+  var sc = Math.min((PIC - 12) / im.naturalWidth, (PIC - 12) / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
+  g.drawImage(im, (TW - iw) / 2, 6 + (PIC - 12 - ih) / 2, iw, ih);
+  g.fillStyle = "#dc0000"; g.font = "bold 14px Arial, sans-serif"; g.textAlign = "center"; g.fillText(W(w), TW / 2, PIC + 18);
+  g.strokeStyle = "#000000"; g.lineWidth = 3; g.strokeRect(1, 1, TW - 2, TH - 2);
+  return (FACE[k] = c);
+}
+function drawStrip(s) {                        // the coloured backdrop behind a row of four boxes
+  var a = s.cells[0], b = s.cells[3], x1 = Math.min(a.x, b.x) * CX - TW / 2 - 10, y1 = Math.min(a.y, b.y) * CY - TH / 2 - 13;
+  var x2 = Math.max(a.x, b.x) * CX + TW / 2 + 10, y2 = Math.max(a.y, b.y) * CY + TH / 2 + 13;
+  ctx.fillStyle = s.bg; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  ctx.strokeStyle = "#000000"; ctx.lineWidth = 6; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+}
 function drawTile(r, now) {
-  if (r.landed && cam.s * TW < 10) {          // far away: a landed spinner is just a speck of colour
-    ctx.fillStyle = r.bg; ctx.fillRect(r.x * CX - TW / 2, r.y * CY - TH / 2, TW, TH); return;
-  }
-  var px = r.x * CX - TW / 2, py = r.y * CY - TH / 2, n = r.seq.length;
-  var t = Math.max(0, (now - r.t0) / 1000), u = Math.min(1, t / r.stop), pos = ease(u) * (n - 1);
-  if (u >= 1 && !r.landed) { r.landed = true; r.landedAt = now; r.strip.done++; if (r.strip.done === 4) landed(r.strip); }
-  var flash = r.landed && now - r.landedAt < 500;
-  ctx.fillStyle = flash ? "#ffffff" : r.bg; ctx.fillRect(px - 5, py - 5, TW + 10, TH + 10);
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(px, py, TW, TH);
-  ctx.save(); ctx.beginPath(); ctx.rect(px, py, TW, PIC + 10); ctx.clip();
-  var i0 = Math.floor(pos), fr = pos - i0;
-  [[i0, -fr], [i0 + 1, 1 - fr]].forEach(function (p) {
-    if (p[0] >= n) return;
-    var im = img(r.seq[p[0]]), oy = py + 5 + p[1] * (PIC + 10);
-    if (im.complete && im.naturalWidth) { var sc = Math.min(PIC / im.naturalWidth, PIC / im.naturalHeight), w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-      ctx.drawImage(im, px + (TW - w) / 2, oy + (PIC - h) / 2, w, h); }
-  });
-  ctx.restore();
-  var k = Math.min(n - 1, Math.round(pos)), nm = NM(r.seq[k]);
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "bold 12px Arial"; ctx.fillStyle = r.ink;
-  var words = nm.split(" "), lines = [], line = "";
-  words.forEach(function (w) { var tt = line ? line + " " + w : w; if (ctx.measureText(tt).width > TW - 8 && line) { lines.push(line); line = w; } else line = tt; });
-  lines.push(line); lines = lines.slice(0, 2);
-  lines.forEach(function (l, j) { ctx.fillText(l, px + TW / 2, py + PIC + 22 + j * 14); });
-  ctx.font = "bold 14px 'Arial Black', Arial"; ctx.fillStyle = "#ff0000";
-  ctx.fillText(W(r.ws[k]), px + TW / 2, py + TH - 12);
-  ctx.strokeStyle = "#000000"; ctx.lineWidth = 2; ctx.strokeRect(px - 5, py - 5, TW + 10, TH + 10);
+  var px = r.x * CX - TW / 2, py = r.y * CY - TH / 2, n = r.seq.length - 1;
+  var t = Math.max(0, (now - r.t0) / 1000), u = Math.min(1, t / r.stop);
+  if (u >= 1 && !r.landed) { r.landed = true; r.strip.done++; if (r.strip.done === 4) landed(r.strip); }
+  if (r.landed && cam.s * TW < 10) { ctx.fillStyle = "#ffffff"; ctx.fillRect(px, py, TW, TH); return; }   // far away: just a speck
+  var phi = n * (1 - Math.pow(1 - u, 2.2)), k = Math.min(Math.floor(phi), n), fr = k < n ? phi - k : 0;
+  var fa = face(r.seq[k], r.ws[k]), fb = face(r.seq[Math.min(k + 1, n)], r.ws[Math.min(k + 1, n)]);
+  var th = (Math.PI / 2) * fr, q = 1 / (Math.cos(th) + Math.sin(th)), ha = TH * Math.cos(th) * q, hb = TH * Math.sin(th) * q, top = py + (TH - (ha + hb)) / 2;
+  // a face tips away while the next comes over the top
+  if (fb && hb >= 1) ctx.drawImage(fb, px, top, TW, hb);
+  if (fa && ha >= 1) ctx.drawImage(fa, px, top + hb, TW, ha);
 }
 function frame(now) {
   var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
@@ -173,6 +173,7 @@ function frame(now) {
     ctx.fillStyle = "#b5a642"; ctx.beginPath(); ctx.arc(j[0] * CX, j[1] * CY, 19, 0, 7); ctx.fill();
     ctx.fillStyle = "#e8dc8a"; ctx.beginPath(); ctx.arc(j[0] * CX - 5, j[1] * CY - 5, 6, 0, 7); ctx.fill();
   });
+  strips.forEach(drawStrip);
   reels.forEach(function (r) { drawTile(r, now); });
   requestAnimationFrame(frame);
 }
