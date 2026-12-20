@@ -32,7 +32,8 @@ var BGS = ["#0000ff", "#00ff00", "#00ffff", "#ffff00", "#ff0000", "#ff7fff", "#0
 var INK = ["#00ffff", "#ff7fff", "#00ff00", "#ffff00", "#7fff7f", "#ff7f7f"];
 
 var cv = document.getElementById("grow"), ctx = cv.getContext("2d"), say = document.getElementById("said");
-function fit() { var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
+var IN3D = false, DONE = false, T_START = performance.now(), GROW_MS = /enter/.test(location.hash) ? 15000 : 300000;   // five minutes of building, then you can go inside
+function fit() { if (IN3D) return; var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
 fit(); window.addEventListener("resize", fit);
 
 var IM = {};
@@ -96,6 +97,7 @@ function landed(s) {
   var c = s.cells, txt = NM(c[0].seq[c[0].seq.length - 1]);
   for (var k = 1; k < 4; k++) txt += " " + joinOf(c[k - 1].ws[c[k - 1].ws.length - 1], c[k].ws[c[k].ws.length - 1]) + " " + NM(c[k].seq[c[k].seq.length - 1]);
   say.textContent = DR ? up(txt) : txt;
+  if (performance.now() - T_START > GROW_MS) { DONE = true; setTimeout(offer, 1500); return; }
   setTimeout(nextStrip, 400);
 }
 nextStrip();
@@ -134,6 +136,7 @@ function drawTile(r, now) {
   if (fa && ha >= 1) ctx.drawImage(fa, px, top + hb, TW, ha);
 }
 function frame(now) {
+  if (IN3D) return;
   var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
   reels.forEach(function (r) { minx = Math.min(minx, r.x); maxx = Math.max(maxx, r.x); miny = Math.min(miny, r.y); maxy = Math.max(maxy, r.y); });
   var bw = (maxx - minx + 1) * CX + 60, bh = (maxy - miny + 1) * CY + 60;
@@ -162,12 +165,164 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------- inside the maze: a raycaster in the manner of tinyraycaster, with dungeon synth
+function offer() {
+  var box = document.getElementById("enter");
+  box.style.display = "block";
+  document.getElementById("enterbtn").onclick = function () { box.style.display = "none"; enter3D(); };
+}
+var M3 = null;
+function buildMap() {
+  var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9, open = {}, faceAt = {};
+  reels.forEach(function (r) { open[r.x + "," + r.y] = 1; faceAt[r.x + "," + r.y] = r; });
+  joints.forEach(function (j) { open[j[0] + "," + j[1]] = 2; });
+  Object.keys(open).forEach(function (k) { var p = k.split(",").map(Number); minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); maxy = Math.max(maxy, p[1]); });
+  var ox = minx - 2, oy = miny - 2, w = maxx - minx + 5, h = maxy - miny + 5;
+  var solid = new Uint8Array(w * h), tex = new Array(w * h), kind = new Uint8Array(w * h);
+  var faces = [], brass = document.createElement("canvas"); brass.width = 64; brass.height = 64;
+  var g = brass.getContext("2d"); g.fillStyle = "#b5c5ef"; g.fillRect(0, 0, 64, 64);
+  for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#4a59bd" : "#7385d3"; g.fillRect(0, i * 8, 64, 6); }
+  g.fillStyle = "#d5d5d5"; g.fillRect(28, 0, 8, 64);
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+    var k = (x + ox) + "," + (y + oy), id = y * w + x;
+    if (open[k]) { kind[id] = open[k]; continue; }
+    solid[id] = 1;
+    // a wall wears the box of the spinner it stands beside
+    var near = null;
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var r = faceAt[(x + ox + d[0]) + "," + (y + oy + d[1])]; if (r && !near) near = r; });
+    if (near) { var n = near.seq.length - 1; tex[id] = {c: face(near.seq[n], near.ws[n]), it: near.seq[n], w: near.ws[n]}; }
+    else tex[id] = null;
+  }
+  return {w: w, h: h, ox: ox, oy: oy, solid: solid, tex: tex, kind: kind, brass: brass};
+}
+function enter3D() {
+  IN3D = true; M3 = buildMap();
+  var RH = 300, bb = cv.getBoundingClientRect(), RW = Math.round(RH * bb.width / Math.max(1, bb.height));
+  cv.width = RW; cv.height = RH; cv.style.imageRendering = "pixelated"; if (DR) cv.style.transform = "rotate(180deg)";
+  var g = ctx, P = {x: -M3.ox + 0.5, y: -M3.oy + 0.5, a: 0};
+  // face down an open passage
+  for (var d = 0; d < 4; d++) { var tx = Math.floor(P.x + DIRS[d][0]), ty = Math.floor(P.y + DIRS[d][1]); if (!M3.solid[ty * M3.w + tx]) { P.a = Math.atan2(DIRS[d][1], DIRS[d][0]); break; } }
+  var keys = {}, FOV = Math.PI / 3;
+  window.addEventListener("keydown", function (e) { keys[e.key.toLowerCase()] = true; if (/^arrow/.test(e.key.toLowerCase())) e.preventDefault(); });
+  window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+  cv.addEventListener("click", function () { if (cv.requestPointerLock) cv.requestPointerLock(); });
+  document.addEventListener("mousemove", function (e) { if (document.pointerLockElement === cv) P.a += (DR ? -1 : 1) * e.movementX * 0.003; });
+  document.querySelectorAll("[data-k]").forEach(function (b) {
+    var k = b.getAttribute("data-k");
+    var on = function (e) { keys[k] = true; e.preventDefault(); }, off = function (e) { keys[k] = false; e.preventDefault(); };
+    b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off);
+  });
+  document.getElementById("pad").style.display = "block";
+  // the map in the corner
+  var mm = document.createElement("canvas"), MS = Math.max(1, Math.floor(90 / Math.max(M3.w, M3.h)));
+  mm.width = M3.w * MS; mm.height = M3.h * MS; var mg = mm.getContext("2d");
+  for (var y = 0; y < M3.h; y++) for (var x = 0; x < M3.w; x++) if (!M3.solid[y * M3.w + x]) { mg.fillStyle = M3.kind[y * M3.w + x] === 2 ? "#0000ff" : "#ff0000"; mg.fillRect(x * MS, y * MS, MS, MS); }
+  function solidAt(x, y) { var i = Math.floor(y) * M3.w + Math.floor(x); return x < 0 || y < 0 || x >= M3.w || y >= M3.h || M3.solid[i]; }
+  var last = performance.now(), facing = null;
+  music();
+  function step(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var turn = (keys["arrowleft"] || keys["a"] ? -1 : 0) + (keys["arrowright"] || keys["d"] ? 1 : 0);
+    var walk = (keys["arrowup"] || keys["w"] ? 1 : 0) - (keys["arrowdown"] || keys["s"] ? 1 : 0);
+    if (DR) { turn = -turn; walk = -walk; }           // in the drain everything goes the other way
+    P.a += turn * dt * 2.2;
+    var sp = walk * dt * 2.6, nx = P.x + Math.cos(P.a) * sp, ny = P.y + Math.sin(P.a) * sp, m = 0.3 * Math.sign(sp || 1);
+    if (!solidAt(nx + Math.cos(P.a) * m, P.y)) P.x = nx;
+    if (!solidAt(P.x, ny + Math.sin(P.a) * m)) P.y = ny;
+    // ceiling and floor
+    var sky = g.createLinearGradient(0, 0, 0, RH / 2); sky.addColorStop(0, "#ffffff"); sky.addColorStop(1, "#efefbf");
+    g.fillStyle = sky; g.fillRect(0, 0, RW, RH / 2);
+    var fl = g.createLinearGradient(0, RH / 2, 0, RH); fl.addColorStop(0, "#ffefe7"); fl.addColorStop(1, "#ffbf9f");
+    g.fillStyle = fl; g.fillRect(0, RH / 2, RW, RH / 2);
+    facing = null;
+    for (var col = 0; col < RW; col++) {
+      var ra = P.a - FOV / 2 + FOV * col / RW, dx = Math.cos(ra), dy = Math.sin(ra);
+      var mx = Math.floor(P.x), my = Math.floor(P.y), ddx = Math.abs(1 / dx), ddy = Math.abs(1 / dy);
+      var sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, tx2 = (dx < 0 ? P.x - mx : mx + 1 - P.x) * ddx, ty2 = (dy < 0 ? P.y - my : my + 1 - P.y) * ddy, side = 0, hit = false;
+      for (var n = 0; n < 200 && !hit; n++) {
+        if (tx2 < ty2) { tx2 += ddx; mx += sx; side = 0; } else { ty2 += ddy; my += sy; side = 1; }
+        if (mx < 0 || my < 0 || mx >= M3.w || my >= M3.h) break;
+        if (M3.solid[my * M3.w + mx]) hit = true;
+      }
+      if (!hit) continue;
+      var dist = (side === 0 ? tx2 - ddx : ty2 - ddy) * Math.cos(ra - P.a), lh = RH / Math.max(0.05, dist), top = (RH - lh) / 2;
+      var wx = side === 0 ? P.y + (tx2 - ddx) * dy : P.x + (ty2 - ddy) * dx; wx -= Math.floor(wx);
+      var T = M3.tex[my * M3.w + mx], img = T && T.c ? T.c : M3.brass, tw = img.width;
+      if ((side === 0 && dx < 0) || (side === 1 && dy > 0)) wx = 1 - wx;
+      g.drawImage(img, Math.min(tw - 1, Math.floor(wx * tw)), 0, 1, img.height, col, top, 1, lh);
+      var shade = Math.min(0.92, dist / 11) + (side ? 0.12 : 0);
+      g.fillStyle = "rgba(0,0,0," + shade + ")"; g.fillRect(col, top, 1, lh);
+      if (col === RW >> 1 && T && T.it && dist < 2.5) facing = T;
+    }
+    g.globalAlpha = 0.85; g.drawImage(mm, 6, 6); g.globalAlpha = 1;
+    g.fillStyle = "#00ffff"; g.fillRect(6 + P.x * MS - 1.5, 6 + P.y * MS - 1.5, 3, 3);
+    say.textContent = facing ? (DR ? up(NM(facing.it) + " " + W(facing.w)) : NM(facing.it) + " " + W(facing.w)) : (DR ? up("we travel in") : "we travel in");
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// dungeon synth: a drone, slow minor chords, a wandering voice, all in a long stone reverb
+function music() {
+  var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  var ac = new A(), out = ac.createGain(); out.gain.value = 0.55;
+  var verb = ac.createConvolver(), len = ac.sampleRate * 5, ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch); for (var i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  verb.buffer = ir; var wet = ac.createGain(); wet.gain.value = 0.7; var dry = ac.createGain(); dry.gain.value = 0.45;
+  out.connect(dry); dry.connect(ac.destination); out.connect(verb); verb.connect(wet); wet.connect(ac.destination);
+  var ROOT = DR ? 36.71 : 73.42;                      // D, an octave lower in the drain
+  var SC = DR ? [0, 1, 3, 5, 6, 8, 10] : [0, 2, 3, 5, 7, 8, 10];
+  function hz(deg, oct) { var o = Math.floor(deg / 7); return ROOT * Math.pow(2, oct + o + SC[((deg % 7) + 7) % 7] / 12); }
+  function voice(f, t, dur, type, vol, cut, att) {
+    var o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), gn = ac.createGain();
+    o.type = o2.type = type; o.frequency.value = f; o2.frequency.value = f * 1.004; lp.type = "lowpass"; lp.frequency.value = cut;
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol, t + att); gn.gain.setValueAtTime(vol, t + dur * 0.7); gn.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(lp); o2.connect(lp); lp.connect(gn); gn.connect(out); o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
+  }
+  // drone
+  [1, 1.5].forEach(function (m) {
+    var o = ac.createOscillator(), lp = ac.createBiquadFilter(), gn = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = "sawtooth"; o.frequency.value = ROOT * m / 2; lp.type = "lowpass"; lp.frequency.value = 300; gn.gain.value = 0.09;
+    lfo.frequency.value = 0.05 + m * 0.02; lg.gain.value = 140; lfo.connect(lg); lg.connect(lp.frequency);
+    o.connect(lp); lp.connect(gn); gn.connect(out); o.start(); lfo.start();
+  });
+  var PROG = [[0, 2, 4], [5, 7, 9], [6, 8, 10], [0, 2, 4], [3, 5, 7], [4, 6, 8]], BAR = DR ? 9 : 7, beat = BAR / 6, t0 = ac.currentTime + 0.2, bar = 0, mel = 7;
+  function sched() {
+    while (t0 < ac.currentTime + BAR) {
+      var ch = PROG[bar % PROG.length];
+      ch.forEach(function (d) { voice(hz(d, 1), t0, BAR + 1.5, "triangle", 0.05, 900, 2.5); voice(hz(d, 0), t0, BAR + 1.5, "square", 0.018, 500, 3); });
+      for (var b = 0; b < 6; b++) {
+        if (Math.random() < 0.3) continue;
+        mel += pick([-2, -1, -1, 0, 1, 1, 2]); mel = Math.max(3, Math.min(14, mel));
+        if (b === 0) mel = ch[rnd(3)] + 7;
+        voice(hz(mel, 1), t0 + b * beat, beat * (Math.random() < 0.3 ? 2 : 1.1), "sawtooth", 0.035, 1400, 0.08);
+      }
+      if (Math.random() < 0.4) voice(hz(ch[0] + 14, 1), t0 + beat * 3, 3, "sine", 0.05, 4000, 0.01);   // a bell, somewhere
+      t0 += BAR; bar++;
+    }
+  }
+  sched(); setInterval(sched, 1000);
+  if (ac.state === "suspended") ac.resume();
+}
 });
 </script>
 <table border="0" cellpadding="6" width="100%"><tr><td align="center">
 <noscript><font color="#00ffff" face="Arial" size="3"><b>ʇdᴉɹɔSɐʌɐſ spǝǝu ǝƃɐd sᴉɥʇ</b></font></noscript>
 <table bgcolor="#0000ff" border="3" bordercolor="#00ff00" cellpadding="6"><tr><td><font color="#00ffff" face="Arial Black" size="3"><span id="said"> </span></font></td></tr></table><br/>
-<table border="6" bordercolor="#ffffff" cellpadding="0" cellspacing="0" width="96%"><tr><td><canvas id="grow" style="display:block;width:100%;height:72vh"></canvas></td></tr></table>
+<div id="pad" style="display:none;padding:8px"><button data-k="arrowright" style="font:bold 30px Arial;width:70px;height:60px">▶</button>
+<button data-k="arrowdown" style="font:bold 30px Arial;width:70px;height:60px">▼</button>
+<button data-k="arrowup" style="font:bold 30px Arial;width:70px;height:60px">▲</button>
+<button data-k="arrowleft" style="font:bold 30px Arial;width:70px;height:60px">◀</button></div>
+<table border="6" bordercolor="#ffffff" cellpadding="0" cellspacing="0" width="96%"><tr><td style="position:relative">
+<div id="enter" style="display:none;position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,0.55)"><table height="100%" width="100%"><tr><td align="center" valign="middle"><table bgcolor="#0000ff" border="8" bordercolor="#00ff00" cellpadding="14"><tr><td align="center">
+<font color="#ffffff" face="Courier New" size="2">uo punos · ǝsnoɯ ǝɥʇ ɥʇᴉʍ ʞool oʇ ǝɹnʇɔᴉd ǝɥʇ ʞɔᴉlɔ · ʞlɐʍ oʇ ᗡ S ∀ M ɹo sʎǝʞ ʍoɹɹɐ</font>
+<br/><br/><button id="enterbtn" style="font:bold 28px Impact,Arial;padding:10px 30px;background:#ff0000;border:6px outset #3f3f3f;cursor:pointer">ƎᗡISNI ԀƎꓕS</button>
+<br/><br/><font color="#ffff00" face="Georgia" size="4"><i>uᴉ lǝʌɐɹʇ ǝʍ ʍou</i></font>
+<br/><font color="#00ffff" face="Impact" size="7">ƎꓕƎ˥ԀWOƆ SI Ǝꓤ∩ꓕƆ∩ꓤꓕS ƎHꓕ</font>
+</td></tr></table>
+</td></tr></table></div>
+<canvas id="grow" style="display:block;width:100%;height:72vh"></canvas></td></tr></table>
 <br/><br/><font color="#ff7fff" face="Georgia" size="3">˙ƃuᴉplᴉnq sdǝǝʞ ʇᴉ ˙suɹnʇ ʇᴉ ˙ɹǝɥʇouɐ suoɯɯns puɐ 'spuɐl ʇᴉ</font>
 <br/><font color="#ffff00" face="Impact" size="6"><b>ꓕƆƎԀS∀ ⅁NI⅁N∀HƆ-ꓤƎΛƎN</b></font>
 </td></tr></table>
