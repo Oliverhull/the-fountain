@@ -43,69 +43,38 @@ function img(it) {
 }
 D.items.forEach(img);
 
-var CX = 140, CY = 170, TW = 112, TH = 140, PIC = 112;   // same boxes as TENTATIVE STEPS   // one grid cell; one tile inside it
+var CX = 80, CY = 95, TW = 112, TH = 140, PIC = 112;   // a box sits every two cells; a pipe joint fills the cell between
 var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-var strips = [], pipes = [], joints = [], reels = [];
-var GAP = 5;                                   // maze junctions sit every 5 cells; a spinner of 4 runs between two of them
-
-function joinOf(a, b) {
-  var L = DR ? D.drain : D.fountain;
-  return a === b ? pick(L.same) : (OPPW[a] === b ? pick(L.opp) : pick(L.cross));
+var pipes = [], joints = [], reels = [];
+var GO = {LARGEST: 0, HEAVIEST: 1, SMALLEST: 2, LIGHTEST: 3};            // where each alignment sends the next box
+var SAYS = {LARGEST: "it spreads", HEAVIEST: "it sinks", SMALLEST: "it withdraws", LIGHTEST: "it rises"};
+var SAYS_D = {LARGEST: "it shrinks", HEAVIEST: "it floats", SMALLEST: "it swells", LIGHTEST: "it falls"};
+var seen = {}, box = {}, stack = [];
+function nk(i, j) { return i + "," + j; }
+function freeAround(i, j) { for (var d = 0; d < 4; d++) if (!seen[nk(i + DIRS[d][0], j + DIRS[d][1])]) return true; return false; }
+function spawn(i, j, from) {                   // a new box appears and rolls once
+  var r = {i: i, j: j, x: i * 2, y: j * 2, prev: from || pick(D.items), item: pick(D.items), t0: performance.now() + 120, dur: 0.9, bg: pick(BGS), landed: false};
+  seen[nk(i, j)] = true; box[nk(i, j)] = r; reels.push(r); stack.push([i, j]);
+  return r;
 }
-function place(nx, ny, d) {                    // a spinner from junction (nx,ny) to the next junction in direction d
-  var s = {cells: [], d: d, done: 0, born: performance.now(), bg: pick(BGS)}, x0 = nx * GAP, y0 = ny * GAP;
-  for (var k = 0; k < 4; k++) {
-    var cx = x0 + DIRS[d][0] * (k + 1), cy = y0 + DIRS[d][1] * (k + 1);
-    var n = 8 + k * 4 + rnd(4), seq = [], ws = [];
-    for (var j = 0; j < n; j++) { var it = pick(D.items); seq.push(it); ws.push(it[4]); }   // every object shows its own permanent alignment
-    var r = {x: cx, y: cy, seq: seq, ws: ws, t0: s.born + 150, stop: 1.2 + k * 0.45 + (Math.random() - 0.5) * 0.2, bg: s.bg, ink: pick(INK), landed: false, strip: s};
-    s.cells.push(r); reels.push(r);
-  }
-  pipes.push([x0, y0, x0 + DIRS[d][0] * GAP, y0 + DIRS[d][1] * GAP]);
-  joints.push([x0, y0], [x0 + DIRS[d][0] * GAP, y0 + DIRS[d][1] * GAP]);
-  strips.push(s);
-  return s;
-}
-
-// the maze: a wandering path that carves every passage in its patch, backs up when it is boxed in,
-// and when the patch is full the patch grows a ring wider and the carving carries on. it never finishes.
-var seen = {}, stack = [], R = 2;
-function nk(x, y) { return x + "," + y; }
-function inside(x, y) { return Math.abs(x) <= R && Math.abs(y) <= R; }
-function openings(x, y) {
-  var out = [];
-  for (var d = 0; d < 4; d++) { var x2 = x + DIRS[d][0], y2 = y + DIRS[d][1]; if (inside(x2, y2) && !seen[nk(x2, y2)]) out.push(d); }
-  return out;
-}
-seen[nk(0, 0)] = true; stack.push([0, 0]);
-var PULL = null, PULLDIR = {LARGEST: 0, HEAVIEST: 1, SMALLEST: 2, LIGHTEST: 3};   // the landed objects pull the maze toward their alignment
-function nextStrip() {
-  for (var guard = 0; guard < 100000; guard++) {
-    if (!stack.length) {
-      R += 2 + Math.floor(R / 2);              // the patch is full: widen it and carry on from its edge
-      var edge = Object.keys(seen).map(function (k) { return k.split(",").map(Number); }).filter(function (p) { return openings(p[0], p[1]).length; });
-      stack.push(pick(edge));
-      continue;
-    }
-    var top = stack[stack.length - 1], ops = openings(top[0], top[1]);
-    if (!ops.length) { stack.pop(); continue; }   // dead end: back up along the path
-    var d = (PULL !== null && ops.indexOf(PULL) >= 0 && Math.random() < 0.75) ? PULL : pick(ops), nx = top[0] + DIRS[d][0], ny = top[1] + DIRS[d][1];
-    seen[nk(nx, ny)] = true; stack.push([nx, ny]);
-    return place(top[0], top[1], d);
-  }
-}
-function landed(s) {
-  var c = s.cells, txt = NM(c[0].seq[c[0].seq.length - 1]);
-  for (var k = 1; k < 4; k++) txt += " " + joinOf(c[k - 1].ws[c[k - 1].ws.length - 1], c[k].ws[c[k].ws.length - 1]) + " " + NM(c[k].seq[c[k].seq.length - 1]);
-  say.textContent = DR ? up(txt) : txt;
-  var tally = {}, best = null;
-  c.forEach(function (r) { var a = r.ws[r.ws.length - 1]; tally[a] = (tally[a] || 0) + 1 + Math.random() * 0.5; });
-  Object.keys(tally).forEach(function (a) { if (best === null || tally[a] > tally[best]) best = a; });
-  PULL = PULLDIR[best];
+function reroll(r) { r.prev = r.item; r.item = pick(D.items); r.t0 = performance.now() + 120; r.landed = false; }
+function onLand(r) {
+  var a = r.item[4];
+  say.textContent = DR ? up(NM(r.item) + " · " + W(a) + " · " + SAYS_D[a]) : NM(r.item) + " · " + W(a) + " · " + SAYS[a];
   if (performance.now() - T_START > GROW_MS) { DONE = true; setTimeout(offer, 1500); return; }
-  setTimeout(nextStrip, 400);
+  var d = GO[a], ti = r.i + DIRS[d][0], tj = r.j + DIRS[d][1];
+  if (!seen[nk(ti, tj)]) {                    // the way its alignment points is open: the next box goes there
+    pipes.push([r.x, r.y, ti * 2, tj * 2]); joints.push([r.x + DIRS[d][0], r.y + DIRS[d][1]]);
+    setTimeout(function () { spawn(ti, tj, r.item); }, 300);
+    return;
+  }
+  if (freeAround(r.i, r.j)) { setTimeout(function () { reroll(r); }, 300); return; }   // blocked: it rolls again
+  // boxed in on every side: go back along the path to a box that still has somewhere to go, and roll that one
+  while (stack.length && !freeAround(stack[stack.length - 1][0], stack[stack.length - 1][1])) stack.pop();
+  var back = stack.length ? box[nk(stack[stack.length - 1][0], stack[stack.length - 1][1])] : pick(reels.filter(function (q) { return freeAround(q.i, q.j); }));
+  setTimeout(function () { reroll(back); }, 300);
 }
-nextStrip();
+spawn(0, 0);
 
 // camera follows the whole growth, pulling back as it spreads
 var cam = {x: 0, y: 0, s: 1};
@@ -122,23 +91,18 @@ function face(it, w) {                         // one side of a box: the picture
   g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.strokeRect(1, 1, TW - 2, TH - 2);
   return (FACE[k] = c);
 }
-function drawStrip(s) {                        // the coloured backdrop behind a row of four boxes
-  var a = s.cells[0], b = s.cells[3], x1 = Math.min(a.x, b.x) * CX - TW / 2 - 10, y1 = Math.min(a.y, b.y) * CY - TH / 2 - 13;
-  var x2 = Math.max(a.x, b.x) * CX + TW / 2 + 10, y2 = Math.max(a.y, b.y) * CY + TH / 2 + 13;
-  ctx.fillStyle = s.bg; ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6; ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-}
 function drawTile(r, now) {
-  var px = r.x * CX - TW / 2, py = r.y * CY - TH / 2, n = r.seq.length - 1;
-  var t = Math.max(0, (now - r.t0) / 1000), u = Math.min(1, t / r.stop);
-  if (u >= 1 && !r.landed) { r.landed = true; r.strip.done++; if (r.strip.done === 4) landed(r.strip); }
+  var px = r.x * CX - TW / 2, py = r.y * CY - TH / 2;
+  var t = Math.max(0, (now - r.t0) / 1000), u = Math.min(1, t / r.dur);
+  if (u >= 1 && !r.landed) { r.landed = true; onLand(r); }
+  ctx.fillStyle = r.bg; ctx.fillRect(px - 9, py - 9, TW + 18, TH + 18);
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.strokeRect(px - 9, py - 9, TW + 18, TH + 18);
   if (r.landed && cam.s * TW < 10) { ctx.fillStyle = "#000000"; ctx.fillRect(px, py, TW, TH); return; }   // far away: just a speck
-  var phi = n * (1 - Math.pow(1 - u, 2.2)), k = Math.min(Math.floor(phi), n), fr = k < n ? phi - k : 0;
-  var fa = face(r.seq[k], r.ws[k]), fb = face(r.seq[Math.min(k + 1, n)], r.ws[Math.min(k + 1, n)]);
-  var th = (Math.PI / 2) * fr, q = 1 / (Math.cos(th) + Math.sin(th)), ha = TH * Math.cos(th) * q, hb = TH * Math.sin(th) * q, top = py + (TH - (ha + hb)) / 2;
-  // a face tips away while the next comes over the top
-  if (fb && hb >= 1) ctx.drawImage(fb, px, top, TW, hb);
-  if (fa && ha >= 1) ctx.drawImage(fa, px, top + hb, TW, ha);
+  // one roll: the old face tips away while the new one comes over the top
+  var th = (Math.PI / 2) * (1 - Math.pow(1 - u, 2.2)), fa = face(r.prev, r.prev[4]), fb = face(r.item, r.item[4]);
+  var q = 1 / (Math.cos(th) + Math.sin(th)), ha = TH * Math.cos(th) * q, hb = TH * Math.sin(th) * q;
+  if (fb && hb >= 1) ctx.drawImage(fb, px, py, TW, hb);
+  if (fa && ha >= 1) ctx.drawImage(fa, px, py + hb, TW, ha);
 }
 function frame(now) {
   if (IN3D) return;
@@ -161,11 +125,10 @@ function frame(now) {
     ctx.stroke();
   });
   joints.forEach(function (j) {
-    ctx.fillStyle = "#bfbfbf"; ctx.beginPath(); ctx.arc(j[0] * CX, j[1] * CY, 24, 0, 7); ctx.fill();
-    ctx.fillStyle = "#4a59bd"; ctx.beginPath(); ctx.arc(j[0] * CX, j[1] * CY, 19, 0, 7); ctx.fill();
-    ctx.fillStyle = "#172375"; ctx.beginPath(); ctx.arc(j[0] * CX - 5, j[1] * CY - 5, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = "#bfbfbf"; ctx.beginPath(); ctx.arc(j[0] * CX, j[1] * CY, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = "#4a59bd"; ctx.beginPath(); ctx.arc(j[0] * CX, j[1] * CY, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = "#172375"; ctx.beginPath(); ctx.arc(j[0] * CX - 3, j[1] * CY - 3, 4, 0, 7); ctx.fill();
   });
-  strips.forEach(drawStrip);
   reels.forEach(function (r) { drawTile(r, now); });
   requestAnimationFrame(frame);
 }
@@ -196,7 +159,7 @@ function buildMap() {
     // a wall wears the box of the spinner it stands beside
     var near = null;
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var r = faceAt[(x + ox + d[0]) + "," + (y + oy + d[1])]; if (r && !near) near = r; });
-    if (near) { var n = near.seq.length - 1; tex[id] = {c: face(near.seq[n], near.ws[n]), it: near.seq[n], w: near.ws[n]}; }
+    if (near) tex[id] = {c: face(near.item, near.item[4]), it: near.item, w: near.item[4]};
     else tex[id] = null;
   }
   return {w: w, h: h, ox: ox, oy: oy, solid: solid, tex: tex, kind: kind, brass: brass};
