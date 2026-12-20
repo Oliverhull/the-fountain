@@ -201,7 +201,7 @@ function info(n) {
   if (!n) { box.innerHTML = "&nbsp;"; return; }
   var kind = {small: "A PASSAGE", notable: "A NOTABLE", key: "A KEYSTONE", hub: "A SEAL", centre: "THE WORLD EGG"}[n.type];
   var html = '<font face="Courier New" size="2" color="#ffffff">' + T(kind) + '</font><br>';
-  if (n.item) html = '<img src="images/' + n.item[0] + '?v=' + n.item[3] + '" width="90" style="display:block;margin:0 auto 4px;''">' + html +
+  if (n.item) html = '<img src="images/' + n.item[0] + '?v=' + n.item[3] + '" width="90" style="display:block;margin:0 auto 4px">' + html +
     '<font face="Arial Black" size="3" color="#ffff00">' + T(NM(n.item)) + '</font><br><font face="Arial" size="2" color="#00ffff"><b>' + T(ATITLE(n.item)) + '</b></font><br><font face="Arial" size="1" color="#ff7fff">' + T(DEG[n.item[6]]) + '</font>';
   else html += '<font face="Arial" size="2" color="#7f7f7f"><b>' + T(n.alloc ? "awakened" : (n.align ? W(n.align) + " · dormant" : "dormant")) + '</b></font>';
   if (n.type === "key" && n.sent) html += '<br><font face="Georgia" size="2" color="#7fff7f"><i>' + T(n.sent) + '</i></font>';
