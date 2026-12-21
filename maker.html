@@ -61,7 +61,8 @@ function joinWords() {
 // ---- model
 function makeTile(it, word, big) {
   var s = big ? 1.4 : 1, W = 200 * s, lines = wrapLines(it[1], 20 * s, "Arial", W - 16);
-  return {type: "tile", it: it, word: word, s: s, lines: lines, ink: pick(INK), w: W, h: (10 + 120 + 8 + lines.length * 24 + 30 + 8) * s};
+  if (Math.random() < 0.75) word = null;      // mostly just the name; now and then the word as well
+  return {type: "tile", it: it, word: word, s: s, lines: lines, ink: pick(INK), w: W, h: (10 + 120 + 8 + lines.length * 24 + (word ? 30 : 4) + 8) * s};
 }
 function makeLayer(inner, n) {
   var L = {type: "layer", inner: inner, bg: pick(PASTEL), edge: pick(EDGE), b: pick([6, 8, 12, 16]), line: pick(EDGE),
@@ -127,7 +128,7 @@ function drawTile(p, t, x, y) {
     p.image(t.it, x + (w - iw) / 2, y + 10 * s + (bh - ih) / 2, iw, ih, im); }
   var ly = y + (10 + 120 + 8 + 12) * s;
   t.lines.forEach(function (l) { p.text(l, x + w / 2, ly, 20 * s, "Arial", t.ink); ly += 24 * s; });
-  p.text(t.word, x + w / 2, ly + 4 * s, 22 * s, "Arial Black", "#ff0000");
+  if (t.word) p.text(t.word, x + w / 2, ly + 4 * s, 22 * s, "Arial Black", "#ff0000");
 }
 function drawNode(p, node, x, y, deep, holeOnly) {
   if (node.type === "tile") { drawTile(p, node, x, y); return; }
